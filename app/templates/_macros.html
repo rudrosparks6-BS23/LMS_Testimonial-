@@ -1,0 +1,27 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro error(errors, key) %}{% if errors.get(key) %}<p class="field-error" id="{{ key }}-error">{{ errors[key] }}</p>{% endif %}{% endmacro %}
+
+{% macro field(key, label, errors, value='', type='text', hint='', required=true, extra='') %}
+<div class="field">
+  <label for="{{ key }}">{{ label }}{% if not required %} <span class="muted">(optional)</span>{% endif %}</label>
+  {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
+  <input id="{{ key }}" name="{{ key }}" type="{{ type }}" value="{{ value or '' }}" {{ 'required' if required }}
+    {% if errors.get(key) %}aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %} {{ extra|safe }}>
+  {{ error(errors, key) }}
+</div>
+{% endmacro %}
+
+{% macro stars(n) %}<span class="stars" role="img" aria-label="{{ n }} out of 5 stars">{{ '★' * n }}<span class="off">{{ '★' * (5 - n) }}</span></span>{% endmacro %}
+
+{% macro space_nav(space, active) %}
+<div class="page-head">
+  <h1>{{ space.name }}</h1>
+  <a class="button quiet" href="{{ url_for('public.collect', slug=space.slug) }}" target="_blank">Open public page</a>
+</div>
+<nav class="tabs" aria-label="Space">
+  {% for key, label in [('inbox', 'Inbox'), ('embed', 'Embed'), ('edit', 'Settings')] %}
+  <a href="{{ url_for('spaces.' ~ key, public_id=space.public_id) }}" {% if key == active %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endmacro %}

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Billing{% endblock %}
+{% block content %}
+<h1>Billing</h1>
+{% if current_user.subscription_status == 'past_due' %}
+<p class="flash bad">Your last payment failed. Update your card to keep Pro.</p>
+{% endif %}
+<p>You're on <strong>{{ current_user.plan.name }}</strong>, using {{ space_count }} of {{ current_user.plan.spaces }} spaces.
+Your fullest space holds {{ fullest }} of {{ current_user.plan.testimonials }} testimonials.
+{% if current_user.subscription_status %}Subscription status: {{ current_user.subscription_status|replace('_', ' ') }}.{% endif %}</p>
+<div class="plans">
+  {% for key, plan in plans.items() %}
+  <section class="panel">
+    <h2>{{ plan.name }}</h2>
+    <p class="price">{{ plan.price }} <small>a month</small></p>
+    <p>{{ plan.spaces }} spaces<br>{{ '{:,}'.format(plan.testimonials) }} testimonials in each space<br>Collection pages, inbox and embeds</p>
+    {% if key == current_user.plan_key %}<p><strong>Your current plan</strong></p>
+    {% elif key == 'pro' and stripe_ready %}
+    <form method="post" action="{{ url_for('billing.checkout') }}">{{ m.csrf() }}<button class="button">Upgrade to Pro</button></form>
+    {% elif key == 'pro' and not demo %}<p class="muted">Upgrades aren't set up on this server yet.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% if stripe_ready and current_user.stripe_customer_id and current_user.subscription_status %}
+<form method="post" action="{{ url_for('billing.portal') }}">{{ m.csrf() }}<button class="button quiet">Manage billing</button></form>
+{% endif %}
+{% if demo %}
+<form method="post" action="{{ url_for('billing.demo_toggle') }}" class="demo">{{ m.csrf() }}
+  <p><strong>Demo billing is on.</strong> Stripe isn't connected, so you can switch plans without paying.</p>
+  <button class="button quiet">{{ 'Simulate cancellation' if current_user.plan_key == 'pro' else 'Simulate upgrade' }}</button>
+</form>
+{% endif %}
+{% endblock %}

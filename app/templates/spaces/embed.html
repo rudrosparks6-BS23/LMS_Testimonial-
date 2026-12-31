@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Embed {{ space.name }}{% endblock %}
+{% block content %}
+{{ m.space_nav(space, 'embed') }}
+<div class="builder">
+  <form method="post" id="options" class="stack">
+    {{ m.csrf() }}
+    <fieldset class="segmented"><legend>Layout</legend>
+      {% for key, label in [('masonry', 'Masonry grid'), ('carousel', 'Carousel')] %}
+      <label><input type="radio" name="layout" value="{{ key }}" {{ 'checked' if config.layout == key }}> {{ label }}</label>{% endfor %}
+    </fieldset>
+    <div class="choice-row"><label for="bg">Background color</label><input id="bg" type="color" name="background_color" value="{{ config.background_color }}"></div>
+    <div class="choice-row"><label for="limit">Testimonials shown</label><input id="limit" type="number" name="item_limit" min="1" max="50" value="{{ config.item_limit }}"></div>
+    <fieldset><legend>Options</legend>
+      <label class="check"><input type="checkbox" name="dark_mode" {{ 'checked' if config.dark_mode }}> Dark cards</label>
+      <label class="check"><input type="checkbox" name="animation_enabled" {{ 'checked' if config.animation_enabled }}> Animation</label>
+      {% for key, label in [('rating', 'Rating'), ('photo', 'Profile photo'), ('company', 'Company name')] %}
+      <label class="check"><input type="checkbox" name="show_{{ key }}" {{ 'checked' if config.display_options.get(key) }}> {{ label }}</label>{% endfor %}
+    </fieldset>
+    <button class="button">Save embed</button>
+  </form>
+  <div>
+    <iframe id="preview" title="Live preview"></iframe>
+    <h2><label for="snippet">Embed code</label></h2>
+    <p class="hint">Paste this where the testimonials should appear. Save your changes first; the code itself never changes.</p>
+    <textarea id="snippet" class="code" rows="2" readonly><div data-testimonial-space="{{ space.public_id }}"></div>
+<script async src="{{ url_for('public.embed_script', _external=True) }}"></script></textarea>
+    <button class="button quiet" data-copy="snippet">Copy code</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const form = document.getElementById('options'), frame = document.getElementById('preview');
+let timer;
+function refresh() {
+  const data = new FormData(form);
+  data.delete('csrf_token');
+  // replace() keeps preview changes out of the browser's Back history
+  frame.contentWindow.location.replace({{ url_for('spaces.embed_preview', public_id=space.public_id)|tojson }} + '?' + new URLSearchParams(data));
+}
+form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(refresh, 120); });
+addEventListener('message', e => {
+  if (e.source === frame.contentWindow && e.data && e.data.type === 'testimonial:height') frame.style.height = e.data.height + 'px';
+});
+refresh();
+</script>
+{% endblock %}

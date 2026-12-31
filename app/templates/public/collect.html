@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{{ space.title }}{% endblock %}
+{% block body_class %}theme-{{ space.theme }}{% endblock %}
+{% block header %}{% endblock %}
+{% block main_class %}sheet{% endblock %}
+{% block content %}
+<h1>{{ space.title }}</h1>
+{% if space.subtitle %}<p class="lede">{{ space.subtitle }}</p>{% endif %}
+{% if closed %}
+<p class="flash">This page isn't taking new testimonials right now. Please let the owner know you tried.</p>
+{% else %}
+{% set f = space.field_configuration %}
+{% set old = request.form %}
+{% if errors %}<p class="flash bad" role="alert">Your testimonial wasn't sent. Check the marked fields and try again.{% if photos_available and f.get('profile_photo', 'off') != 'off' %} You'll need to choose your photo again.{% endif %}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="stack">
+  {{ m.csrf() }}
+  <div class="field">
+    <label for="testimonial" class="ask">{{ space.ask }}</label>
+    <textarea id="testimonial" name="testimonial" rows="6" maxlength="5000" required>{{ old.testimonial }}</textarea>
+    {{ m.error(errors, 'testimonial') }}
+  </div>
+  {% if space.rating_enabled %}
+  <fieldset class="rating"><legend>Your rating</legend>
+    <div>{% for n in range(5, 0, -1) %}<input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" required {{ 'checked' if old.rating == n|string }}><label for="star{{ n }}"><span class="sr">{{ n }} star{{ 's' if n > 1 }}</span>★</label>{% endfor %}</div>
+    {{ m.error(errors, 'rating') }}
+  </fieldset>
+  {% endif %}
+  {{ m.field('name', 'Name', errors, old.name, extra='autocomplete="name" maxlength="120"') }}
+  {{ m.field('email', 'Email', errors, old.email, 'email', 'Never shown publicly.', extra='autocomplete="email"') }}
+  {% if f.get('company_name', 'off') != 'off' %}{{ m.field('company_name', 'Company name', errors, old.company_name, required=f.company_name == 'required', extra='autocomplete="organization" maxlength="120"') }}{% endif %}
+  {% if f.get('social_url', 'off') != 'off' %}{{ m.field('social_url', 'Social profile link', errors, old.social_url, 'url', required=f.social_url == 'required', extra='placeholder="https://" maxlength="500"') }}{% endif %}
+  {% if photos_available and f.get('profile_photo', 'off') != 'off' %}{{ m.field('profile_photo', 'Your photo', errors, '', 'file', 'JPG, PNG or WebP, up to 5 MB.', f.profile_photo == 'required', 'accept="image/jpeg,image/png,image/webp"') }}{% endif %}
+  <div class="trap" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+  <label class="check"><input type="checkbox" name="consent" {{ 'checked' if old.consent }}> I give permission for this testimonial to be displayed publicly and shared on social media.</label>
+  <button class="button">Send testimonial</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Testimonials</title>
+{% set dark = config.dark_mode %}{% set bg = config.background_color %}
+{% set light = 0.299 * bg[1:3]|int(0, 16) + 0.587 * bg[3:5]|int(0, 16) + 0.114 * bg[5:7]|int(0, 16) > 140 %}{% set show = config.display_options %}
+{% import '_macros.html' as m %}
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: {{ config.background_color }}; font: 15px/1.55 'Figtree', system-ui, sans-serif;
+    --card: {{ '#08312a' if dark else '#ffffff' }}; --ink: {{ '#eef8f3' if dark else '#08312a' }};
+    --muted: {{ '#b5d3c6' if dark else '#45625a' }}; --edge: {{ '#3c6a5c' if dark else '#bcd2c7' }};
+    --name: {{ '#08312a' if light else '#ffffff' }}; --sub: {{ '#45625a' if light else '#dcebe4' }}; }
+  figure { margin: 0; }
+  .say { position: relative; isolation: isolate; padding: 18px 20px; background: var(--card); color: var(--ink); border: 2px solid var(--edge); border-radius: 26px; }
+  .say::after { content: ''; position: absolute; z-index: -1; left: 24px; bottom: -9px; width: 16px; height: 16px; background: var(--card); border: solid var(--edge); border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; transform: rotate(45deg); }
+  blockquote { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+  figcaption { display: flex; gap: 10px; align-items: center; overflow-wrap: anywhere; margin-top: 16px; padding: 0 14px; color: var(--name); }
+  figcaption strong { font: 700 15px 'Bricolage', system-ui, sans-serif; }
+  figcaption small { display: block; color: var(--sub); font-size: 13px; }
+  img { width: 40px; height: 40px; border-radius: 50%; }
+  .stars { display: block; color: var(--ink); letter-spacing: 2px; margin-bottom: 6px; } .stars .off { opacity: .28; }
+  .masonry { columns: 260px; column-gap: 14px; }
+  .masonry figure { break-inside: avoid; margin-bottom: 14px; }
+  .carousel { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: flex-start; }
+  .carousel figure { flex: 0 0 min(320px, 88%); scroll-snap-align: start; }
+  .controls { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+  .controls button { width: 52px; height: 36px; border: 2px solid var(--edge); border-radius: 99px; background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
+  .empty { padding: 32px 12px; text-align: center; color: #08312a; background: #fff; border: 2px dashed #668579; border-radius: 26px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .animate.carousel { scroll-behavior: smooth; }
+    .animate.masonry figure { animation: settle .5s both; animation-delay: calc(var(--i) * 50ms); }
+    @keyframes settle { from { opacity: 0; transform: translateY(8px); } }
+  }
+</style>
+</head>
+<body>
+{% if items %}
+<div id="wall" class="{{ config.layout }} {{ 'animate' if config.animation_enabled }}" {% if config.layout == 'carousel' %}tabindex="0" role="region" aria-label="Testimonials"{% endif %}>
+  {% for item in items %}
+  <figure style="--i: {{ [loop.index0, 12]|min }}">
+    <div class="say">
+      {% if show.rating and item.rating %}{{ m.stars(item.rating) }}{% endif %}
+      <blockquote>{{ item.testimonial }}</blockquote>
+    </div>
+    <figcaption>
+      {% if show.photo and item.profile_photo_path %}<img src="{{ url_for('public.media', filename=item.profile_photo_path) }}" alt="">{% endif %}
+      <span><strong>{{ item.name }}</strong>{% if show.company and item.company_name %}<small>{{ item.company_name }}</small>{% endif %}</span>
+    </figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% if config.layout == 'carousel' and items|length > 1 %}
+<div class="controls"><button data-step="-1" aria-label="Previous">‹</button><button data-step="1" aria-label="Next">›</button></div>
+{% endif %}
+{% elif preview %}<p class="empty">Nothing on the wall yet. Add testimonials to the wall from your inbox.</p>{% endif %}
+<script>
+const wall = document.getElementById('wall');
+if (wall && wall.classList.contains('carousel')) {
+  const step = dir => {
+    const width = wall.firstElementChild.offsetWidth + 14, end = wall.scrollWidth - wall.clientWidth - 4;
+    if (dir > 0 && wall.scrollLeft >= end) wall.scrollTo({ left: 0 });
+    else if (dir < 0 && wall.scrollLeft <= 4) wall.scrollTo({ left: wall.scrollWidth });
+    else wall.scrollBy({ left: dir * width });
+  };
+  let auto;
+  if (wall.classList.contains('animate') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    auto = setInterval(() => { if (!document.body.matches(':hover, :focus-within')) step(1); }, 5000);
+  }
+  document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { clearInterval(auto); step(+b.dataset.step); });
+}
+const report = () => parent.postMessage({ type: 'testimonial:height', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*');
+new ResizeObserver(report).observe(document.body);
+</script>
+</body>
+</html>

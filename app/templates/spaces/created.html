@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Space created{% endblock %}
+{% block main_class %}medium{% endblock %}
+{% block content %}
+<h1>{{ space.name }} is ready</h1>
+<p>Send this link to anyone you'd like to hear from. They won't need an account.</p>
+<div class="copy-row">
+  <input id="link" readonly aria-label="Public link" value="{{ url_for('public.collect', slug=space.slug, _external=True) }}">
+  <button class="button" data-copy="link">Copy link</button>
+</div>
+<p class="actions"><a class="button quiet" href="{{ url_for('public.collect', slug=space.slug) }}" target="_blank">Visit public page</a>
+<a href="{{ url_for('spaces.dashboard') }}">Back to dashboard</a></p>
+{% endblock %}

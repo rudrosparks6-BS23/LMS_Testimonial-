@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% if current_user.plan_key == 'free' %}
+<aside class="upgrade" id="upgrade" hidden>
+  <p><strong>You're on Free:</strong> 3 spaces, 100 testimonials in each. Pro gives you 25 spaces and 1,000 testimonials in each for $9.99 a month.</p>
+  <a class="button" href="{{ url_for('billing.index') }}">See plans</a>
+  <button class="link" id="dismiss-upgrade">Dismiss</button>
+</aside>
+{% endif %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <a class="button" href="{{ url_for('spaces.create') }}">Create a space</a>
+</div>
+<dl class="stats">
+  <div><dt>Testimonials</dt><dd>{{ total }}</dd></div>
+  <div><dt>Unique respondents</dt><dd>{{ respondents }}</dd></div>
+  <div><dt>Spaces</dt><dd>{{ spaces|length }} <small>of {{ current_user.plan.spaces }}</small></dd></div>
+  <div><dt>Plan</dt><dd>{{ current_user.plan.name }}</dd></div>
+</dl>
+
+<section class="panel">
+  <div class="page-head">
+    <h2>{{ period_total }} testimonial{{ '' if period_total == 1 else 's' }} in the last {{ days }} days</h2>
+    <nav class="tabs small" aria-label="Date range">
+      {% for d in (7, 30) %}<a href="?days={{ d }}" {% if d == days %}aria-current="page"{% endif %}>{{ d }} days</a>{% endfor %}
+    </nav>
+  </div>
+  <div class="chart" style="--n: {{ days }}">
+    <span class="peak">{{ peak }}</span>
+    {% for day, n in series %}
+    <div class="col" tabindex="0" aria-label="{{ day|day }}: {{ n }}">
+      <span class="bar" style="height: {{ (100 * n / peak)|round(1) }}%"></span>
+      <span class="tip">{{ day|day }}: <strong>{{ n }}</strong></span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="axis"><span>{{ series[0][0]|day }}</span><span>{{ series[-1][0]|day }} (UTC)</span></div>
+  <details><summary>View as table</summary>
+    <table><thead><tr><th>Day</th><th>Testimonials</th></tr></thead>
+    <tbody>{% for day, n in series %}<tr><td>{{ day|day(true) }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+</section>
+
+<h2>Your spaces</h2>
+{% if spaces %}
+<ul class="space-list">
+  {% for space in spaces %}
+  {% set count = space.testimonial_count %}
+  <li>
+    <a class="space-name" href="{{ url_for('spaces.inbox', public_id=space.public_id) }}">{{ space.name }}</a>
+    <span class="muted">{{ count }} of {{ current_user.plan.testimonials }} testimonials{% if count >= current_user.plan.testimonials %}, <strong class="warn">full</strong>{% endif %}</span>
+    <span><a href="{{ url_for('spaces.embed', public_id=space.public_id) }}">Embed</a>
+    <a href="{{ url_for('public.collect', slug=space.slug) }}" target="_blank">Public page</a></span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><h3>Create your first space</h3>
+<p>A space is one public page where people leave testimonials. You'll get a link to share.</p>
+<a class="button" href="{{ url_for('spaces.create') }}">Create a space</a></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const banner = document.getElementById('upgrade');
+if (banner) {
+  // Dismissal lasts for this browser session, so the banner stays persistent.
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem('upgrade-dismissed'); } catch {}
+  banner.hidden = !!dismissed;
+  document.getElementById('dismiss-upgrade').onclick = () => {
+    banner.hidden = true;
+    try { sessionStorage.setItem('upgrade-dismissed', '1'); } catch {}
+  };
+}
+</script>
+{% endblock %}

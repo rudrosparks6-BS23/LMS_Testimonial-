@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Create account{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Create your account</h1>
+<form method="post" class="stack">
+  {{ m.csrf() }}
+  {{ m.field('name', 'Name', errors, request.form.name, extra='autocomplete="name" maxlength="120"') }}
+  {{ m.field('email', 'Email', errors, request.form.email, 'email', extra='autocomplete="email"') }}
+  {{ m.field('password', 'Password', errors, '', 'password', 'At least 8 characters.', extra='autocomplete="new-password" minlength="8"') }}
+  <button class="button">Create account</button>
+</form>
+<p>Already have one? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+{% endblock %}

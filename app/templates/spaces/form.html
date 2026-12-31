@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Settings' if space else 'Create a space' }}{% endblock %}
+{% block main_class %}{{ 'wide' if space else 'medium' }}{% endblock %}
+{% block content %}
+{% if space %}{{ m.space_nav(space, 'edit') }}{% else %}<h1>Create a space</h1>{% endif %}
+<form method="post" class="stack medium">
+  {{ m.csrf() }}
+  {{ m.field('name', 'Space name', errors, data.name, hint='Only you see this.', extra='maxlength="120"') }}
+  {{ m.field('title', 'Page title', errors, data.title, extra='maxlength="160" placeholder="How did we do?"') }}
+  {{ m.field('subtitle', 'Subtitle', errors, data.subtitle, required=false, extra='maxlength="300"') }}
+  <div class="field">
+    <label for="ask">What should people write about?</label>
+    <p class="hint">A specific question gets better answers than "leave a review".</p>
+    <textarea id="ask" name="ask" rows="3" maxlength="1000" required>{{ data.ask or '' }}</textarea>
+    {{ m.error(errors, 'ask') }}
+  </div>
+  {{ m.field('slug', 'Page address', errors, data.slug if space or errors else '', hint='The last part of the link: ' ~ request.host_url ~ 's/your-address' ~ ('' if space else '. Leave blank to have one made for you.'), required=space is not none, extra='maxlength="80"') }}
+  <fieldset>
+    <legend>What to ask for</legend>
+    <p class="hint">Name and email are always required.</p>
+    {% for key, label in fields.items() %}
+    <div class="choice-row"><label for="{{ key }}">{{ label }}</label>
+      <select id="{{ key }}" name="{{ key }}">
+        {% for option, text in [('off', 'Don\'t ask'), ('optional', 'Optional'), ('required', 'Required')] %}
+        <option value="{{ option }}" {{ 'selected' if (data.field_configuration or {}).get(key, 'off') == option }}>{{ text }}</option>
+        {% endfor %}
+      </select></div>
+    {% endfor %}
+    {% if not photos_available %}<p class="hint">Photo uploads are off on this server because Pillow couldn't be loaded, so the form won't ask for one.</p>{% endif %}
+    <label class="check"><input type="checkbox" name="rating_enabled" {{ 'checked' if data.get('rating_enabled', true) }}> Ask for a star rating</label>
+  </fieldset>
+  <button class="button">{{ 'Save changes' if space else 'Create space' }}</button>
+</form>
+{% if space %}
+<form method="post" class="danger" action="{{ url_for('spaces.delete', public_id=space.public_id) }}" data-confirm="Delete this space and all its testimonials? This can't be undone.">
+  {{ m.csrf() }}<button class="link bad">Delete this space</button>
+</form>
+{% endif %}
+{% endblock %}

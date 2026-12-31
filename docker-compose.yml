@@ -1,0 +1,14 @@
+# PostgreSQL only; the Flask app runs directly on your machine.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: goodword
+      POSTGRES_PASSWORD: goodword
+      POSTGRES_DB: goodword
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+volumes:
+  pgdata:

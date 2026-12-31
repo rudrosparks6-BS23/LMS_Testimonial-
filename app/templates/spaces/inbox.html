@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}{{ space.name }}{% endblock %}
+{% block content %}
+{{ m.space_nav(space, 'inbox') }}
+{% if space.is_full %}
+<p class="flash bad">This space has reached its {{ current_user.plan.testimonials }}-testimonial limit and has stopped accepting new ones.
+{% if current_user.plan_key == 'free' %}<a href="{{ url_for('billing.index') }}">Upgrade to Pro</a> to reopen it.{% endif %}</p>
+{% endif %}
+<nav class="tabs small" aria-label="Filter">
+  {% for key in filters %}
+  <a href="{{ url_for('spaces.inbox', public_id=space.public_id, show=key if key != 'all') }}" {% if key == active %}aria-current="page"{% endif %}>{{ {'all': 'All', 'wall': 'Wall of Love', 'favorites': 'Favorites', 'hidden': 'Hidden'}[key] }}</a>
+  {% endfor %}
+</nav>
+{% macro act(item, action, label, class='', pressed=none) %}
+<form method="post" action="{{ url_for('spaces.testimonial_action', testimonial_id=item.id, action=action) }}" {% if action == 'delete' %}data-confirm="Delete this testimonial?"{% endif %}>
+  {{ m.csrf() }}<input type="hidden" name="show" value="{{ active }}"><input type="hidden" name="page" value="{{ page.page }}">
+  <button class="link {{ class }}" {% if pressed is not none %}aria-pressed="{{ 'true' if pressed else 'false' }}"{% endif %}>{{ label }}</button>
+</form>
+{% endmacro %}
+{% for item in page.items %}
+<article class="note {{ 'is-hidden' if item.is_hidden }} {{ 'is-live' if item.is_public }}">
+  <header>
+    {% if item.profile_photo_path %}<img src="{{ url_for('public.media', filename=item.profile_photo_path) }}" alt="" width="44" height="44">{% endif %}
+    <div>
+      <strong>{{ item.name }}</strong>{% if item.company_name %}, {{ item.company_name }}{% endif %}<br>
+      <a class="muted" href="mailto:{{ item.email }}">{{ item.email }}</a>
+      {% if item.social_url %}<a class="muted" href="{{ item.social_url }}" target="_blank" rel="noopener noreferrer nofollow">Profile</a>{% endif %}
+    </div>
+    <div class="when">{% if item.rating %}{{ m.stars(item.rating) }}<br>{% endif %}<time class="muted" datetime="{{ item.submitted_at.isoformat() }}">{{ item.submitted_at|day(true) }}</time></div>
+  </header>
+  <p class="words">{{ item.testimonial }}</p>
+  <p class="status">
+    {%- if item.is_public %}Showing in embeds.
+    {%- elif item.is_hidden %}Hidden from embeds.
+    {%- elif not item.consent_given %}Private. This person didn't agree to public display.
+    {%- else %}Not published. Add it to the wall to show it in embeds.{% endif %}
+    {% if item.consent_given %}Consent given.{% endif %}
+  </p>
+  <footer>
+    {% if item.consent_given or item.is_wall_of_love %}{{ act(item, 'wall', 'Remove from wall' if item.is_wall_of_love else 'Add to wall', 'strong') }}{% endif %}
+    {{ act(item, 'favorite', '★ Favorite' if item.is_favorite else '☆ Favorite', pressed=item.is_favorite) }}
+    {{ act(item, 'hide', 'Unhide' if item.is_hidden else 'Hide') }}
+    <details><summary>Edit</summary>
+      <form method="post" action="{{ url_for('spaces.testimonial_action', testimonial_id=item.id, action='edit') }}">
+        {{ m.csrf() }}<input type="hidden" name="show" value="{{ active }}"><input type="hidden" name="page" value="{{ page.page }}">
+        <textarea name="testimonial" rows="4" maxlength="5000" required aria-label="Testimonial text">{{ item.testimonial }}</textarea>
+        <p class="hint">Fix typos, but keep the meaning. These are still their words.</p>
+        <button class="button">Save testimonial</button>
+      </form></details>
+    {{ act(item, 'delete', 'Delete', 'bad') }}
+  </footer>
+</article>
+{% else %}
+<div class="empty">
+  {% if active == 'all' %}<h3>No testimonials yet</h3><p>Share the link and they'll arrive here.</p>
+  <div class="copy-row"><input id="link" readonly aria-label="Public link" value="{{ url_for('public.collect', slug=space.slug, _external=True) }}"><button class="button" data-copy="link">Copy link</button></div>
+  {% elif active == 'wall' %}<h3>Nothing on the wall yet</h3><p>Choose "Add to wall" on a testimonial to show it in your embed.</p>
+  {% else %}<h3>Nothing here</h3><p>Testimonials you mark as {{ 'favorites' if active == 'favorites' else 'hidden' }} show up in this list.</p>{% endif %}
+</div>
+{% endfor %}
+{% if page.pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if page.has_prev %}<a href="{{ url_for('spaces.inbox', public_id=space.public_id, show=active, page=page.prev_num) }}">Newer</a>{% endif %}
+  <span>Page {{ page.page }} of {{ page.pages }}</span>
+  {% if page.has_next %}<a href="{{ url_for('spaces.inbox', public_id=space.public_id, show=active, page=page.next_num) }}">Older</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

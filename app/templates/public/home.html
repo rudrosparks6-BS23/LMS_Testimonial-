@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Project Testimonial: collect testimonials and put them on your site{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Your customers already said it well. Put it on your site.</h1>
+    <p>Send one link. People write a testimonial without signing up. You pick the ones to publish, and they appear on your website.</p>
+    <p class="actions"><a class="button" href="{{ url_for('auth.register') }}">Create account</a> <span class="muted">Free for 3 spaces</span></p>
+  </div>
+  <figure class="note is-live">
+    <p class="words">This is what a testimonial looks like once you publish it. Orange means it's live on your site.</p>
+    <figcaption class="muted">An example note from your inbox</figcaption>
+  </figure>
+</section>
+{% endblock %}
